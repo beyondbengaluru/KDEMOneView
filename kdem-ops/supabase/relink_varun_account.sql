@@ -5,9 +5,10 @@
 -- A re-created user gets a new id. This makes the new account Master
 -- again (with "sees all pipelines"), and moves everything still tied to
 -- the old id — tasks created, private tasks shared with you, records,
--- meetings, resources, events, personal items and My documents files —
+-- meetings, resources, events, personal items, My documents files and
+-- direct messages others sent you —
 -- over to the new id.
--- Not recoverable this way: chat messages you sent from the old account
+-- Not recoverable this way: chat messages YOU sent from the old account
 -- (Supabase deleted them along with the old profile).
 -- ============================================================
 do $$
@@ -47,6 +48,19 @@ begin
         execute format('update public.%I set %I = $2 where %I = $1', r.table_name, r.column_name, r.column_name)
           using old_id, new_id;
       end if;
+    end loop;
+    -- Direct messages: the conversation id holds both people's ids (sorted),
+    -- so messages others sent you move to the new conversation, with files
+    for r in select distinct channel as oldch,
+                    'dm:' || (select string_agg(x, ':' order by x)
+                              from unnest(string_to_array(replace(substr(channel, 4), old_id::text, new_id::text), ':')) x) as newch
+               from messages where channel like 'dm:%' and channel like '%' || old_id::text || '%'
+    loop
+      update messages set channel = r.newch,
+             attachments = replace(attachments::text, 'comms/' || r.oldch || '/', 'comms/' || r.newch || '/')::jsonb
+       where channel = r.oldch;
+      update storage.objects set name = 'comms/' || r.newch || substr(name, length('comms/' || r.oldch) + 1)
+       where bucket_id = 'docs' and name like 'comms/' || r.oldch || '/%';
     end loop;
     -- My documents live under personal/<user id>/
     update storage.objects set name = new_id::text || substr(name, length(old_id::text) + 1)
