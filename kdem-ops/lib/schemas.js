@@ -4,19 +4,20 @@
 // filter), so one entry mirrors everywhere it belongs.
 // ============================================================
 
-export const CLUSTERS = ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi-Dharwad-Belagavi", "Kalaburagi", "Tumakuru", "Davanagere", "Cluster TBD"];
+export const CLUSTERS = ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi-Dharwad-Belagavi", "Kalaburagi", "Tumakuru", "Hassan-Davanagere-Shivamogga-Chikkamagaluru", "Cluster TBD"];
 // Everything outside Bengaluru counts toward Beyond Bengaluru. "Cluster TBD"
 // holds BB leads whose cluster isn't decided yet — they count, but get no tab.
-export const BB_CLUSTERS = ["Mysuru", "Mangaluru", "Hubballi-Dharwad-Belagavi", "Kalaburagi", "Tumakuru", "Davanagere", "Cluster TBD"];
+// HDSC = Hassan, Davanagere, Shivamogga and Chikkamagaluru districts (one cluster, like HDB)
+export const BB_CLUSTERS = ["Mysuru", "Mangaluru", "Hubballi-Dharwad-Belagavi", "Kalaburagi", "Tumakuru", "Hassan-Davanagere-Shivamogga-Chikkamagaluru", "Cluster TBD"];
 export const CLUSTER_TABS = BB_CLUSTERS.filter((c) => c !== "Cluster TBD");
-export const HEAD_CLUSTERS = ["Mysuru", "Mangaluru", "Hubballi-Dharwad-Belagavi", "Kalaburagi"];
-export const SHORT_CLUSTER = { "Hubballi-Dharwad-Belagavi": "HDB" };
+export const HEAD_CLUSTERS = ["Mysuru", "Mangaluru", "Hubballi-Dharwad-Belagavi", "Kalaburagi", "Hassan-Davanagere-Shivamogga-Chikkamagaluru"];
+export const SHORT_CLUSTER = { "Hubballi-Dharwad-Belagavi": "HDB", "Hassan-Davanagere-Shivamogga-Chikkamagaluru": "HDSC" };
 export const cShort = (c) => SHORT_CLUSTER[c] || c;
 // Global Technology Centres: one per site (Belagavi and Hubballi-Dharwad are
 // separate GTCs inside the HDB cluster). Pipeline companies, data-centre
 // leads and tasks carry `gtc` = the site to show up under that GTC.
 export const GTC_SITES = ["Mysuru", "Belagavi", "Hubballi-Dharwad", "Davanagere", "Mangaluru", "Kalaburagi", "Tumakuru"];
-export const gtcCluster = (s) => (s === "Belagavi" || s === "Hubballi-Dharwad" ? "Hubballi-Dharwad-Belagavi" : s);
+export const gtcCluster = (s) => (s === "Belagavi" || s === "Hubballi-Dharwad" ? "Hubballi-Dharwad-Belagavi" : s === "Davanagere" ? "Hassan-Davanagere-Shivamogga-Chikkamagaluru" : s);
 // Task categories, in display order. Free text is allowed too — a new name
 // becomes a new group. Sub-tasks follow their parent.
 export const TASK_CATEGORIES = ["New companies & pipeline", "GTC", "Data centres", "New initiatives", "Strategic", "Marketing & outreach", "General"];
