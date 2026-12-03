@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { Pencil } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import { COUNTERS, buildHelper } from "@/lib/schemas";
 import { fmt, todayISO } from "@/lib/util";
@@ -42,7 +42,7 @@ export default function Counters({ vertical, color, onJump }) {
     const defs = COUNTERS[vertical] || [];
     if (!defs.length) return setNums([]);
     const [r, e] = await Promise.all([
-      supabase.from("records").select("vertical,tab,data,updated_at").eq("fy", fy),
+      fetchAll(() => supabase.from("records").select("id,vertical,tab,data,updated_at").eq("fy", fy)),
       supabase.from("events").select("*").eq("fy", fy).neq("status", "cancelled"),
     ]);
     setNums(evalCounters(defs, buildHelper(r.data || [], e.data || []), vertical));

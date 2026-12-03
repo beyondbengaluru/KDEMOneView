@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useEffect, useMemo, useState, useCallback } from "react";
 import { Plus, Trash2, Presentation, CalendarCheck, Lock, Users, ChevronRight, ChevronDown, ArrowUp, ArrowDown, CornerDownRight } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import {
   SCOPES, VERTICAL_KEYS, BB_CLUSTERS, CLUSTER_TABS, TASK_VISIBILITIES, TASK_CATEGORIES, GTC_SITES,
@@ -46,12 +46,15 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
   useEffect(() => { if (focusId) setExpanded((m) => ({ ...m, [focusId]: true })); }, [focusId]);
 
   const load = useCallback(async () => {
+    const build = () => {
     let qy = supabase.from("tasks").select("*");
     if (cluster) qy = qy.eq("cluster", cluster);
     if (coreOnly) qy = qy.eq("vertical", "bb").is("cluster", null);
     else if (vertical && !cluster) qy = qy.or(`vertical.eq.${vertical},verticals.cs.{${vertical}}` +
       (vertical === "bb" && profile?.role === "cluster_head" && profile.cluster ? `,cluster.eq.${profile.cluster}` : ""));
-    const { data } = await qy;
+    return qy;
+    };
+    const { data } = await fetchAll(build);
     setRows(data || []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vertical, cluster, coreOnly]);

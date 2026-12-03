@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { outlookConfigured, outlookAccount, connectOutlook, disconnectOutlook, listOutlook, pushMeeting } from "@/lib/outlook";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { vColor, vName } from "@/lib/schemas";
 import { monthName, todayISO } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
@@ -64,7 +64,7 @@ export default function CalendarPage() {
     (async () => {
       const [e, t, m] = await Promise.all([
         supabase.from("events").select("*").eq("fy", fy).neq("status", "cancelled"),
-        supabase.from("tasks").select("*"),
+        fetchAll(() => supabase.from("tasks").select("*")),
         supabase.from("meetings").select("*").not("date", "is", null),
       ]);
       setEvents(e.data || []);

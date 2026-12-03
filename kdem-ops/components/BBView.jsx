@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { Plus, Settings2, Trash2, X } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import {
   VERTICALS, BB_CLUSTERS, CLUSTER_TABS, BB_SECTIONS, CUSTOM_COL_TYPES, GTC_SITES,
@@ -57,11 +57,11 @@ export default function BBView() {
   const load = useCallback(async () => {
     const tabs = [...new Set(BB_SECTIONS.flatMap((s) => srcOf(s.tabDef).map((x) => x.tab)))];
     const [r, d, t] = await Promise.all([
-      supabase.from("records").select("id,vertical,tab,data").eq("fy", fy)
-        .or(`tab.in.(${tabs.join(",")}),tab.like.cs_*`),
+      fetchAll(() => supabase.from("records").select("id,vertical,tab,data").eq("fy", fy)
+        .or(`tab.in.(${tabs.join(",")}),tab.like.cs_*`)),
       supabase.from("records").select("id,vertical,data,created_at")
         .eq("vertical", "bb").eq("tab", "bb_sections").order("created_at"),
-      supabase.from("tasks").select("id,title,topic,cluster,gtc,status,parent_id,sort_order,visibility").eq("vertical", "bb"),
+      fetchAll(() => supabase.from("tasks").select("id,title,topic,cluster,gtc,status,parent_id,sort_order,visibility").eq("vertical", "bb")),
     ]);
     setMirror(r.data || []); setDefs(d.data || []); setTasks(t.data || []);
   }, [fy]);

@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import { VERTICALS } from "@/lib/schemas";
 import Counters from "@/components/Counters";
@@ -36,7 +36,7 @@ function VerticalPageInner() {
 
   const loadCounts = useCallback(async () => {
     if (!v || v.isBB) return;
-    const { data } = await supabase.from("records").select("vertical,tab,fy,data");
+    const { data } = await fetchAll(() => supabase.from("records").select("id,vertical,tab,fy,data"));
     const m = {};
     v.tabs.forEach((t) => {
       if (t.isEvents || t.isProposals || t.isPolicyHub || t.isDatabase) return;
