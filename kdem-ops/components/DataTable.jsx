@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Plus, Upload, Download, Search, Trash2, Phone, Mail, Linkedin, Paperclip, ExternalLink, FileText } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { vColor, vName } from "@/lib/schemas";
 import { exportCSV, parseCSV } from "@/lib/csv";
@@ -277,7 +278,7 @@ export function RecordModal({ tabDef, hideCols, row, initial, editable, onSave, 
     if (!rid) return notify("Fill the first field, then attach");
     setUploading(true);
     for (const file of files) {
-      const { error } = await supabase.storage.from("docs").upload(`records/${rid}/${file.name}`, file, { upsert: true });
+      const { error } = await supabase.storage.from("docs").upload(`records/${rid}/${safeName(file.name)}`, file, { upsert: true });
       if (error) notify(error.message);
     }
     setUploading(false); listDocs(rid); notify("Uploaded");

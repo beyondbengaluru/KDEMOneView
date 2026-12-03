@@ -4,7 +4,7 @@ import { Plus, Trash2, CheckCircle2, Circle, Upload, ExternalLink, FileText, Pre
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import { designationsFor, vColor, vName } from "@/lib/schemas";
-import { todayISO } from "@/lib/util";
+import { todayISO, safeName } from "@/lib/util";
 import Modal from "@/components/Modal";
 
 /**
@@ -85,7 +85,7 @@ export default function MePage() {
     setUploading(true);
     for (const file of files) {
       const { error } = await supabase.storage.from("personal")
-        .upload(`${profile.id}/${file.name}`, file, { upsert: true });
+        .upload(`${profile.id}/${safeName(file.name)}`, file, { upsert: true });
       if (error) notify(error.message);
     }
     setUploading(false); loadDocs(); notify("Uploaded");

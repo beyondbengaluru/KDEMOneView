@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Trash2, Paperclip, Upload, ExternalLink, FileText } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { SCOPES, EVENT_TYPES, BB_CLUSTERS, vName, vColor } from "@/lib/schemas";
 import Modal from "./Modal";
@@ -160,7 +161,7 @@ function EventModal({ event, editable, onSave, onDelete, onClose, notify }) {
     if (!eid) return;
     setUploading(true);
     for (const file of files) {
-      const { error } = await supabase.storage.from("docs").upload(`events/${eid}/${file.name}`, file, { upsert: true });
+      const { error } = await supabase.storage.from("docs").upload(`events/${eid}/${safeName(file.name)}`, file, { upsert: true });
       if (error) notify(error.message);
     }
     setUploading(false); loadExtras(eid); notify("Uploaded");
