@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Upload, Trash2, ImagePlus, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { CLUSTER_TABS, cShort } from "@/lib/schemas";
 import Modal from "./Modal";
@@ -57,7 +58,7 @@ export default function AwarenessGallery({ rows, cluster, color, id, className =
       const ins = await supabase.from("records").insert([{ vertical: "bb", tab: "awareness",
         data: { name: `${cShort(c)} session ${n}`, cluster: c, photos: [] } }]).select().single();
       if (ins.error) { notify(ins.error.message); break; }
-      const path = `records/${ins.data.id}/${f.name}`;
+      const path = `records/${ins.data.id}/${safeName(f.name)}`;
       const up = await supabase.storage.from("docs").upload(path, f, { upsert: true });
       if (up.error) { notify(up.error.message); continue; }
       await supabase.from("records").update({ data: { ...ins.data.data, photos: [`docs:${path}`] } }).eq("id", ins.data.id);
@@ -140,7 +141,7 @@ function SessionModal({ row, photoUrl, editable, onClose, notify }) {
     setBusy(true);
     const added = [];
     for (const file of files) {
-      const path = `records/${row.id}/${file.name}`;
+      const path = `records/${row.id}/${safeName(file.name)}`;
       const { error } = await supabase.storage.from("docs").upload(path, file, { upsert: true });
       if (error) notify(error.message); else added.push(`docs:${path}`);
     }

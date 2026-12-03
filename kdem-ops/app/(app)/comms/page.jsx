@@ -3,6 +3,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, useCallback } from "rea
 import { useSearchParams } from "next/navigation";
 import { Send, Paperclip, FolderOpen, FileText, Link2, X, Trash2, Search, Users, Hash, Building2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { vColor, ROLE_LABELS } from "@/lib/schemas";
 import { teamChannel, dmChannel, deskChannels, channelName, markRead, useUnread } from "@/lib/comms";
@@ -61,7 +62,7 @@ function Comms() {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     for (const f of files) {
-      const path = `comms/${active}/${Date.now()}-${f.name}`;
+      const path = `comms/${active}/${Date.now()}-${safeName(f.name)}`;
       const { error } = await supabase.storage.from("docs").upload(path, f);
       if (error) { notify(error.message); continue; }
       setPending((p) => [...p, { type: "file", name: f.name, path }]);

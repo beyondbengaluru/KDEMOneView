@@ -19,7 +19,7 @@ export const GTC_SITES = ["Mysuru", "Belagavi", "Hubballi-Dharwad", "Davanagere"
 export const gtcCluster = (s) => (s === "Belagavi" || s === "Hubballi-Dharwad" ? "Hubballi-Dharwad-Belagavi" : s);
 // Task categories, in display order. Free text is allowed too — a new name
 // becomes a new group. Sub-tasks follow their parent.
-export const TASK_CATEGORIES = ["New companies & pipeline", "GTC", "Data centres", "New initiatives", "Strategic", "General"];
+export const TASK_CATEGORIES = ["New companies & pipeline", "GTC", "Data centres", "New initiatives", "Strategic", "Marketing & outreach", "General"];
 // Categories that also show as cards on "Proposals & strategic initiatives"
 export const INITIATIVE_CATEGORIES = ["GTC", "Data centres", "New initiatives", "Strategic"];
 export const taskCategory = (t) => (t?.topic || "").trim() || "General";
@@ -435,6 +435,22 @@ const BB_PIPE_COLS = [
   { key: "parent_address", label: "Address of parent company", type: "textarea", hide: true },
   ...CONTACT_COLS,
 ];
+// Infrastructure on offer in a cluster: ready office space, plug-and-play
+// floors, land — what a company moving out of Bengaluru could take up.
+const INFRA = {
+  key: "infra", label: "Infra pipeline", home: "bb", hasContact: true,
+  columns: [
+    { key: "name", label: "Property / developer", type: "text" },
+    { key: "cluster", label: "Cluster", type: "select", options: CLUSTERS },
+    { key: "location", label: "Location", type: "text" },
+    { key: "kind", label: "Type", type: "select", options: ["Office space", "Plug & play", "Co-working", "Land", "Other"] },
+    { key: "space", label: "Space (sq ft)", type: "text" },
+    { key: "status", label: "Status", type: "select", options: ["Offered", "Site visit", "Shortlisted", "Taken up", "Dropped"] },
+    { key: "suitable", label: "Suitable for", type: "text" },
+    ...CONTACT_COLS,
+    { key: "notes", label: "Notes", type: "textarea" },
+  ],
+};
 // Each section is a view over a shared dataset. A pipeline company moved to
 // "Grounded" moves itself from Pipeline to New companies / Expansions.
 const sec = (key, label, tabDef, extra = {}) => ({ key, label, tabDef: { ...tabDef, viewKey: `bb-${key}`, label, sub: undefined, ...extra.tab }, ...extra });
@@ -454,6 +470,7 @@ export const BB_SECTIONS = [
     tab: { filter: isPipeline, columns: BB_PIPE_COLS, hasContact: false,
            sources: [{ vertical: "itgcc", tab: "gccs" }, { vertical: "itgcc", tab: "datacentres", filter: (d) => !!d.gtc }] },
     defaults: { kind: "New", stage: "Engaged" } }),
+  sec("infra", "Infra pipeline", INFRA, { defaults: { status: "Offered", kind: "Office space" } }),
   sec("awareness", "Awareness sessions", { ...AWARENESS, sources: [{ vertical: "bb", tab: "awareness" }], home: "bb" }),
   sec("startups", "Startups", STARTUPS, {
     tab: { columns: STARTUPS.columns.map((c) => (c.key === "notes" ? { ...c, hide: true } : c)) } }),

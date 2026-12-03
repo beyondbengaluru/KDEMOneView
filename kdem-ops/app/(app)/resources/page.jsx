@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Plus, Search, FileText, Link2, ExternalLink, Trash2, Lock, Globe2, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { SCOPES, vName, vColor } from "@/lib/schemas";
 import Modal from "@/components/Modal";
@@ -123,7 +124,7 @@ function ResourceModal({ row, initial, profile, notify, onClose, onSaved }) {
     if (file) {
       if (row?.file_name && row.file_name !== file.name)
         await supabase.storage.from("docs").remove([`resources/${row.id}/${row.file_name}`]);
-      const { error } = await supabase.storage.from("docs").upload(`resources/${res.data.id}/${file.name}`, file, { upsert: true });
+      const { error } = await supabase.storage.from("docs").upload(`resources/${res.data.id}/${safeName(file.name)}`, file, { upsert: true });
       if (error) { setBusy(false); return notify(error.message); }
     }
     setBusy(false); notify("Saved"); onSaved();
@@ -213,7 +214,7 @@ function BulkUpload({ files, notify, onClose, onDone }) {
         title: it.title.trim(), kind: "file", category: it.category, verticals, file_name: it.file.name,
       }]).select().single();
       if (ins.error) { set(i, "state", "error"); notify(ins.error.message); continue; }
-      const up = await supabase.storage.from("docs").upload(`resources/${ins.data.id}/${it.file.name}`, it.file, { upsert: true });
+      const up = await supabase.storage.from("docs").upload(`resources/${ins.data.id}/${safeName(it.file.name)}`, it.file, { upsert: true });
       if (up.error) {
         await supabase.from("resources").delete().eq("id", ins.data.id);
         set(i, "state", "error"); notify(up.error.message); continue;

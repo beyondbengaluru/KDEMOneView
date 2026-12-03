@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Paperclip, FileText, ExternalLink, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 
 /**
  * Files stored under docs/<folder>/<id>/. `ensureId` saves the parent first
@@ -27,7 +28,7 @@ export default function Attachments({ folder, id, ensureId, editable = true, not
     if (!rid) return notify?.("Fill in the title first, then attach");
     setBusy(true);
     for (const f of picked) {
-      const { error } = await supabase.storage.from("docs").upload(`${folder}/${rid}/${f.name}`, f, { upsert: true });
+      const { error } = await supabase.storage.from("docs").upload(`${folder}/${rid}/${safeName(f.name)}`, f, { upsert: true });
       if (error) notify?.(error.message);
     }
     setBusy(false); list(rid);

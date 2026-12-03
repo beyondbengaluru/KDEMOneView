@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Plus, Trash2, FileText, Upload, ExternalLink, X, CheckCircle2, Circle, Flag } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { PROPOSAL_STATUSES, PROPOSAL_TARGETS, PROPOSAL_CATEGORIES, BB_CLUSTERS, INITIATIVE_CATEGORIES, vColor, vName, taskCategory } from "@/lib/schemas";
 import Modal from "./Modal";
@@ -195,7 +196,7 @@ function ProposalModal({ row, initial, editable, showCluster, onSave, onDelete, 
     setUploading(true);
     for (const file of files) {
       const { error } = await supabase.storage.from("docs")
-        .upload(`proposals/${pid}/${file.name}`, file, { upsert: true });
+        .upload(`proposals/${pid}/${safeName(file.name)}`, file, { upsert: true });
       if (error) notify(error.message);
     }
     setUploading(false);
