@@ -9,6 +9,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState("");
 
   async function signIn(e) {
     e.preventDefault();
@@ -17,6 +18,16 @@ export default function Login() {
     setBusy(false);
     if (error) return setErr(error.message);
     router.replace("/overview");
+  }
+
+  // The email links back to /reset on this same site (the address must be in
+  // Supabase → Authentication → URL Configuration → Redirect URLs)
+  async function forgot() {
+    if (!email) return setErr("Type your email above first, then click “Forgot password?”.");
+    setErr(""); setInfo("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset` });
+    if (error) return setErr(error.message);
+    setInfo(`If ${email} has an account, a reset link is on its way. Open it on this device.`);
   }
 
   return (
@@ -41,13 +52,12 @@ export default function Login() {
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           {err && <div style={{ color: "var(--bad)", fontSize: 12.5 }}>{err}</div>}
+          {info && <div style={{ color: "var(--good)", fontSize: 12.5 }}>{info}</div>}
           <button className="btn primary" disabled={busy} style={{ justifyContent: "center", padding: "10px" }}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
+          <button type="button" className="btn ghost sm" onClick={forgot} style={{ alignSelf: "center" }}>Forgot password?</button>
         </form>
-        <div style={{ fontSize: 11.5, color: "var(--faint)", marginTop: 16 }}>
-          No account? Ask your admin to invite you from Supabase.
-        </div>
       </div>
     </div>
   );
