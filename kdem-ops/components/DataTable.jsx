@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Plus, Upload, Download, Search, Trash2, Phone, Mail, Linkedin, Paperclip, ExternalLink, FileText } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { safeName } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { vColor, vName } from "@/lib/schemas";
@@ -39,11 +39,11 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
 
   const load = useCallback(async (initial = false) => {
     if (initial) { setRows([]); setLoading(true); }
-    const results = await Promise.all(sources.map((s) => {
+    const results = await Promise.all(sources.map((s) => fetchAll(() => {
       let qy = supabase.from("records").select("*").eq("vertical", s.vertical).eq("tab", s.tab);
       if (!tabDef.noFy) qy = qy.eq("fy", fy);
       return qy;
-    }));
+    })));
     // A source can narrow its own rows (e.g. only data-centre leads tied to a GTC)
     const all = results.flatMap((r, i) => (r.data || []).filter((x) => !sources[i].filter || sources[i].filter(x.data || {})));
     all.sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""));

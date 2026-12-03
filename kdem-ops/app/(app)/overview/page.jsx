@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, CalendarDays, Activity } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, fetchAll } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import { VERTICALS, VERTICAL_KEYS, COUNTERS, buildHelper, vColor, vName } from "@/lib/schemas";
 import { fmt } from "@/lib/util";
@@ -29,7 +29,7 @@ export default function Overview() {
     const today = new Date().toISOString().slice(0, 10);
     const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
     const [r, e, up, act, p, m, t] = await Promise.all([
-      supabase.from("records").select("vertical,tab,data,updated_at").eq("fy", fy),
+      fetchAll(() => supabase.from("records").select("id,vertical,tab,data,updated_at").eq("fy", fy)),
       supabase.from("events").select("*").eq("fy", fy).neq("status", "cancelled"),
       supabase.from("events").select("*").eq("fy", fy).gte("date", today).neq("status", "cancelled").order("date").limit(6),
       supabase.from("records").select("vertical,tab,data,updated_at").order("updated_at", { ascending: false }).limit(8),
