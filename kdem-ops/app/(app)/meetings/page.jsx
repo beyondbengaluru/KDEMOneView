@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { Plus, Trash2, Video, MapPin, Link2, FileDown, CalendarPlus } from "lucide-react";
+import { useRef } from "react";
+import { Plus, Trash2, Video, MapPin, Link2, FileDown, CalendarPlus, Upload, FileText, NotebookPen } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import { SCOPES, vColor, vName } from "@/lib/schemas";
 import { generateMoM } from "@/lib/mom";
+import { titleFromFile, openResource } from "@/lib/resources";
+import { safeName } from "@/lib/util";
 import Modal from "@/components/Modal";
 import Pill from "@/components/Pill";
 import Attachments from "@/components/Attachments";
@@ -16,6 +19,7 @@ export default function MeetingsPage() {
   const [rows, setRows] = useState([]);
   const [team, setTeam] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [view, setView] = useState("meetings");   // meetings | mom
   const { sorted, th } = useSort(rows, {
     date: (m) => (m.date ? `${m.date} ${m.time || ""}` : ""), verticals: (m) => (m.verticals || []).join(", "),
     people: (m) => (m.participants || []).length,
@@ -77,7 +81,14 @@ export default function MeetingsPage() {
 
   return (
     <>
-      <div className="card">
+      <div className="card" style={{ paddingBottom: 12 }}>
+        <div className="subtabs">
+          <button className={`stab ${view === "meetings" ? "on" : ""}`} onClick={() => setView("meetings")}>Meetings</button>
+          <button className={`stab ${view === "mom" ? "on" : ""}`} onClick={() => setView("mom")}>MoM (minutes of meeting)</button>
+        </div>
+      </div>
+      {view === "mom" && <MinutesList meetings={rows} team={team} onOpenMeeting={setEditing} notify={notify} />}
+      {view === "meetings" && <div className="card">
         <div className="card-head">
           <div>
             <div className="t">Meetings · {rows.length}</div>
@@ -124,7 +135,7 @@ export default function MeetingsPage() {
             </table>
           </div>
         )}
-      </div>
+      </div>}
 
       {editing && (
         <MeetingModal meeting={editing} team={team} onSave={save} onDelete={remove}
@@ -288,5 +299,81 @@ function MeetingModal({ meeting, team, onSave, onDelete, onClose, notify }) {
         <Plus size={13} /> Add as task
       </button>
     </Modal>
+  );
+}
+
+/**
+ * Minutes of meetings: every document filed as "MoM" (uploaded here or in
+ * Resources — names with "MoM" or "minutes" are filed there automatically)
+ * plus meetings whose minutes were written in the meeting itself.
+ */
+function MinutesList({ meetings, team, onOpenMeeting, notify }) {
+  const [docs, setDocs] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from("resources").select("*").eq("category", "MoM").order("created_at", { ascending: false });
+    setDocs(data || []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const ch = supabase.channel("mom-live").on("postgres_changes", { event: "*", schema: "public", table: "resources" }, load).subscribe();
+    return () => supabase.removeChannel(ch);
+  }, [load]);
+
+  async function upload(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    setBusy(true);
+    for (const file of files) {
+      const ins = await supabase.from("resources").insert([{ title: titleFromFile(file.name), kind: "file", category: "MoM", verticals: [], file_name: safeName(file.name) }]).select().single();
+      if (ins.error) { notify(ins.error.message); continue; }
+      const up = await supabase.storage.from("docs").upload(`resources/${ins.data.id}/${safeName(file.name)}`, file, { upsert: true });
+      if (up.error) { await supabase.from("resources").delete().eq("id", ins.data.id); notify(up.error.message); }
+    }
+    setBusy(false); notify(`${files.length} MoM uploaded`); load();
+  }
+
+  const who = (id) => team.find((p) => p.id === id)?.name || "";
+  const items = [
+    ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, date: (d.created_at || "").slice(0, 10), src: "Document", by: who(d.created_by), open: () => openResource(d, notify) })),
+    ...meetings.filter((m) => (m.minutes || "").trim()).map((m) => ({ key: `m${m.id}`, title: m.title, date: m.date || "", src: "Meeting", by: m.chaired_by || "", open: () => onOpenMeeting(m) })),
+  ].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div>
+          <div className="t">MoM · {items.length}</div>
+          <div className="s">Minutes uploaded as documents (category MoM) and minutes written in a meeting</div>
+        </div>
+        <button className="btn sm primary" style={{ marginLeft: "auto" }} disabled={busy} onClick={() => ref.current?.click()}>
+          <Upload size={13} /> {busy ? "Uploading…" : "Upload MoM"}
+        </button>
+        <input ref={ref} type="file" multiple hidden onChange={upload} />
+      </div>
+      {items.length === 0 ? <div className="empty">No minutes yet — upload a MoM or write minutes in a meeting.</div> : (
+        <div className="tablewrap">
+          <table className="data">
+            <thead><tr><th>Minutes</th><th>Date</th><th>From</th><th>By</th></tr></thead>
+            <tbody>
+              {items.map((it) => (
+                <tr key={it.key} onClick={it.open}>
+                  <td style={{ fontWeight: 600 }}>
+                    {it.src === "Document" ? <FileText size={13} style={{ color: "var(--brand)", marginRight: 6, verticalAlign: -2 }} />
+                      : <NotebookPen size={13} style={{ color: "var(--gold)", marginRight: 6, verticalAlign: -2 }} />}
+                    {it.title}
+                  </td>
+                  <td style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--muted)" }}>{it.date || "—"}</td>
+                  <td><span className="srcpill">{it.src}</span></td>
+                  <td style={{ color: "var(--muted)" }}>{it.by || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }

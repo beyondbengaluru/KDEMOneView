@@ -12,6 +12,7 @@ import Modal from "./Modal";
 import Pill from "./Pill";
 import Attachments from "./Attachments";
 import { useSort } from "@/lib/sort";
+import { useColumnFilters } from "./ColumnFilter";
 
 /**
  * Tasks with sub-tasks. A task is an initiative or activity; its sub-tasks
@@ -74,8 +75,9 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
     return () => clearTimeout(tm);
   }, [focusId, rows.length]);
 
-  // Manual order first (sort_order), then deadline, then title
+  // Completed ones go last; then manual order (sort_order), deadline, title
   const byOrder = (a, b) =>
+    (a.status === "done") - (b.status === "done") ||
     (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9) ||
     String(a.due_date || "9999").localeCompare(String(b.due_date || "9999")) ||
     String(a.title).localeCompare(String(b.title));
@@ -101,13 +103,20 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
   }, [rows, parentIds, children, filter, clusterView, cluster, topic, gtc]);
 
   const RANK = { high: 0, medium: 1, low: 2, todo: 0, inprogress: 1, done: 2 };
-  const { sorted, th } = useSort(top, {
+  const statusLabel = (t) => (t.status === "done" ? "Done" : t.status === "inprogress" ? "In progress" : "To do");
+  const { filtered: topF, filterBtn } = useColumnFilters(top, {
+    cluster: (t) => (t.cluster ? cShort(t.cluster) : "Core"), priority: (t) => t.priority, status: statusLabel,
+    assignee: (t) => t.assignee,
+    cross: (t) => [...new Set([t.vertical, ...(t.verticals || [])])].filter((v) => v !== "bb").map(vName),
+    vertical: (t) => vName(t.vertical),
+  });
+  const { sorted, th } = useSort(topF, {
     task: (t) => t.title, priority: (t) => RANK[t.priority], status: (t) => RANK[t.status],
     cross: (t) => [...new Set([t.vertical, ...(t.verticals || [])])].filter((v) => v !== "bb").map(vName).join(", "),
     cluster: (t) => t.cluster || "Core",
     due: (t) => (t.due_date ? `${t.due_date} ${t.due_time || ""}` : ""),
   });
-  const headerSorted = sorted !== top;
+  const headerSorted = sorted !== topF;
 
   // Groups by category, in TASK_CATEGORIES order (one category view = one group)
   const groups = useMemo(() => {
@@ -308,12 +317,12 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
               <tr>
                 <th title="Order — use the arrows or type a position">#</th>
                 <th {...th("task")}>Task</th>
-                {showVerticalCol && <th {...th("vertical")}>Vertical</th>}
-                {showClusterCol && !cluster && <th {...th("cluster")}>Cluster</th>}
-                {bbMode && <th {...th("cross")}>Cross-vertical</th>}
-                {!bbMode && <th {...th("assignee")}>Owner</th>}
-                <th {...th("priority")}>Priority</th>
-                <th {...th("status")}>Status</th><th {...th("due")}>Deadline</th>
+                {showVerticalCol && <th {...th("vertical")}>Vertical{filterBtn("vertical")}</th>}
+                {showClusterCol && !cluster && <th {...th("cluster")}>Cluster{filterBtn("cluster")}</th>}
+                {bbMode && <th {...th("cross")}>Cross-vertical{filterBtn("cross")}</th>}
+                {!bbMode && <th {...th("assignee")}>Owner{filterBtn("assignee")}</th>}
+                <th {...th("priority")}>Priority{filterBtn("priority")}</th>
+                <th {...th("status")}>Status{filterBtn("status")}</th><th {...th("due")}>Deadline</th>
                 <th {...th("notes")}>Notes</th>
               </tr>
             </thead>

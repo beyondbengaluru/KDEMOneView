@@ -6,7 +6,7 @@ import { supabase, fetchAll } from "@/lib/supabase";
 import { useApp } from "@/lib/ctx";
 import {
   VERTICALS, BB_CLUSTERS, CLUSTER_TABS, BB_SECTIONS, CUSTOM_COL_TYPES, GTC_SITES,
-  customSection, cShort, inBB, jobsTotal, isLanded, gtcCluster, taskCategory,
+  customSection, cShort, inBB, jobsTotal, isLanded, gtcCluster, taskCategory, CLUSTER_DISTRICTS,
 } from "@/lib/schemas";
 import { fmt } from "@/lib/util";
 import Counters from "./Counters";
@@ -161,7 +161,7 @@ export default function BBView() {
       {tab === "all" && (
         <>
           <SectionHead title="All clusters" {...sectionProps} scope="all" pred={inBB} />
-          <ProposalsBoard vertical="bb" accentColor={v.color} includeMirrors initiatives={tasks} onOpenInitiative={openInitiative} />
+          <ProposalsBoard vertical="bb" accentColor={v.color} includeMirrors />
           <Sections {...sectionProps} scope="all" />
         </>
       )}
@@ -169,8 +169,7 @@ export default function BBView() {
       {CLUSTER_TABS.includes(tab) && (
         <>
           <SectionHead title={tab} {...sectionProps} scope={tab} pred={(d) => d.cluster === tab} facts />
-          <ProposalsBoard key={`p-${tab}`} vertical="bb" accentColor={v.color} clusterFilter={tab} includeMirrors
-            initiatives={tasks} onOpenInitiative={openInitiative} />
+          <ProposalsBoard key={`p-${tab}`} vertical="bb" accentColor={v.color} clusterFilter={tab} includeMirrors />
           <Sections key={`s-${tab}`} {...sectionProps} scope={tab} cluster={tab} />
           <EventsTable vertical="mkt" clusterFilter={tab} title={`${cShort(tab)} events`} />
           <TasksPanel vertical="bb" cluster={tab} title={`${cShort(tab)} tasks`} />
@@ -219,7 +218,7 @@ function SectionHead({ title, scope, pred, facts, sections, statFor, revealed, r
 
   return (
     <div className="sechead">
-      <h2>{title}</h2>
+      <h2>{title}{CLUSTER_DISTRICTS[title] && <span className="districts">{CLUSTER_DISTRICTS[title]}</span>}</h2>
       {headline.length > 0 && (
         <div className="facts">
           {headline.map(([l, n, shown]) => <span key={l}><b>{shown || fmt(n)}</b> {l.toLowerCase()}</span>)}
