@@ -448,3 +448,7 @@ table.data.tasks .ordcell { width: 74px; }
 .colpop label:hover { background: var(--inset); }
 .colpop .cv { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .colpop .cn { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+/* column chooser (⏷ at the end of the heading row) */
+th.colpickth { width: 30px; text-align: right; padding-left: 4px !important; padding-right: 8px !important; cursor: default; }
+.colpick { border: 1px solid var(--line2); background: var(--surface); color: var(--muted); font-size: 11px; border-radius: 6px; padding: 1px 5px; cursor: pointer; line-height: 1.2; }
+.colpick:hover { color: var(--brand); border-color: var(--brand); }
