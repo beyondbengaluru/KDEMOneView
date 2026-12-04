@@ -3,10 +3,9 @@
 --
 --  1. The HDSC cluster is stored simply as 'HDSC' (Hassan, Davanagere,
 --     Shivamogga, Chikkamagaluru — the districts show under its heading).
---  2. Data centres are visible to everyone again. The pipeline stays
---     need-to-know: Master, the CEO Office and "sees all pipelines"
---     (Varun, Chetan) see all; a cluster head sees their own cluster;
---     other BB members only when given "sees all pipelines" in Admin.
+--  2. Data centres are visible to everyone again. The pipeline: the whole
+--     BB team, Master and the CEO Office see all of it; a cluster head
+--     sees only their own cluster's.
 --  3. Resources: documents that were filed as Policy only because Policy
 --     was the default go back to the type their name shows (MoM, Report,
 --     Presentation, …). Real policy documents stay in Policy.
@@ -28,7 +27,7 @@ begin
   update profiles set cluster = 'HDSC' where cluster = any(old);
 end $$;
 
--- 2. data centres for everyone; pipeline stays need-to-know
+-- 2. data centres for everyone; cluster heads see only their own cluster's pipeline
 create or replace function public.can_see_pipeline(v text, t text, d jsonb) returns boolean
 language sql stable security definer set search_path = public
 as $$
@@ -42,8 +41,6 @@ as $$
       then true
     when my_role() = 'cluster_head'
       then coalesce(d->>'cluster', '') = coalesce(my_cluster(), '')
-    when my_vertical() = 'bb'
-      then false
     else true
   end
 $$;
