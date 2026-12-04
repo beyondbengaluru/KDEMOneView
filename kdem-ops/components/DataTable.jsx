@@ -9,6 +9,7 @@ import { exportCSV, parseCSV } from "@/lib/csv";
 import Modal from "./Modal";
 import Pill from "./Pill";
 import { useSort } from "@/lib/sort";
+import { useColumnFilters } from "./ColumnFilter";
 
 /**
  * Schema-driven table over one or more record sources (mirroring), scoped
@@ -71,7 +72,9 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
     return out;
   }, [rows, q, tabDef, extraFilter, clusterF]);
 
-  const { sorted, th } = useSort(filtered, { _contact: (r) => r.data?.contact_name || r.data?.contact_email || r.data?.contact_phone });
+  const contactOf = (r) => r.data?.contact_name || r.data?.contact_email || r.data?.contact_phone;
+  const { filtered: colFiltered, filterBtn, anyFilter, clearFilters } = useColumnFilters(filtered, { _contact: contactOf });
+  const { sorted, th } = useSort(colFiltered, { _contact: contactOf });
 
   const mirrored = sources.length > 1 || (tabDef.home && tabDef.home !== pageVertical);
 
@@ -138,7 +141,8 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
     <div className={`card anchor ${className}`} id={id}>
       <div className="card-head">
         <div>
-          <div className="t">{title || tabDef.label} · {filtered.length}</div>
+          <div className="t">{title || tabDef.label} · {anyFilter ? `${colFiltered.length} of ${filtered.length}` : filtered.length}</div>
+          {anyFilter && <button className="btn sm ghost" style={{ padding: "1px 6px", fontSize: 11.5 }} onClick={clearFilters}>Clear filters</button>}
           {tabDef.sub && <div className="s">{tabDef.sub}</div>}
         </div>
         {headExtra}
@@ -177,9 +181,9 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
             <thead>
               <tr>
                 {visibleCols.map((c) => (
-                  <th key={c.key} {...th(c.key, { style: c.type === "number" ? { textAlign: "right" } : undefined })}>{c.label}</th>
+                  <th key={c.key} {...th(c.key, { style: c.type === "number" ? { textAlign: "right" } : undefined })}>{c.label}{filterBtn(c.key)}</th>
                 ))}
-                {tabDef.hasContact && <th {...th("_contact")}>Contact</th>}
+                {tabDef.hasContact && <th {...th("_contact")}>Contact{filterBtn("_contact")}</th>}
               </tr>
             </thead>
             <tbody>

@@ -48,7 +48,7 @@ export default function ResourcesPage() {
           </button>
           <input ref={bulkRef} type="file" multiple hidden
             onChange={(e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) setBulk(f); }} />
-          <button className="btn sm primary" onClick={() => setEditing({ kind: "file", category: "Policy", verticals: [] })}>
+          <button className="btn sm primary" onClick={() => setEditing({ kind: "file", category: "Document", verticals: [] })}>
             <Plus size={13} /> Add resource
           </button>
         </div>
@@ -116,13 +116,13 @@ function ResourceModal({ row, initial, profile, notify, onClose, onSaved }) {
       verticals: f.verticals || [], link_type: f.kind === "link" ? f.link_type : "",
       url: f.kind === "link" ? f.url : "",
     };
-    if (file) payload.file_name = file.name;
+    if (file) payload.file_name = safeName(file.name);   // the name it is stored under
     const res = row
       ? await supabase.from("resources").update(payload).eq("id", row.id).select().single()
       : await supabase.from("resources").insert([payload]).select().single();
     if (res.error) { setBusy(false); return notify(res.error.message); }
     if (file) {
-      if (row?.file_name && row.file_name !== file.name)
+      if (row?.file_name && row.file_name !== safeName(file.name))
         await supabase.storage.from("docs").remove([`resources/${row.id}/${row.file_name}`]);
       const { error } = await supabase.storage.from("docs").upload(`resources/${res.data.id}/${safeName(file.name)}`, file, { upsert: true });
       if (error) { setBusy(false); return notify(error.message); }
@@ -174,7 +174,12 @@ function ResourceModal({ row, initial, profile, notify, onClose, onSaved }) {
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <button className="btn sm" disabled={!editable} onClick={() => fileRef.current?.click()}><Upload size={13} /> {file ? "Change" : row ? "Replace file" : "Choose file"}</button>
             <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{file?.name || row?.file_name || "No file chosen"}</span>
-            <input ref={fileRef} type="file" hidden onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <input ref={fileRef} type="file" hidden onChange={(e) => {
+              const picked = e.target.files?.[0] || null;
+              setFile(picked);
+              // Title and category come from the file name, unless already typed / picked
+              if (picked && !row) setF((x) => ({ ...x, title: x.title?.trim() ? x.title : titleFromFile(picked.name), category: categoryFromFile(picked.name) }));
+            }} />
           </div></div>
       )}
       <div className="field"><label>Who can see it</label>
@@ -211,7 +216,7 @@ function BulkUpload({ files, notify, onClose, onDone }) {
       if (it.state === "done" || !it.title.trim()) continue;
       set(i, "state", "uploading");
       const ins = await supabase.from("resources").insert([{
-        title: it.title.trim(), kind: "file", category: it.category, verticals, file_name: it.file.name,
+        title: it.title.trim(), kind: "file", category: it.category, verticals, file_name: safeName(it.file.name),
       }]).select().single();
       if (ins.error) { set(i, "state", "error"); notify(ins.error.message); continue; }
       const up = await supabase.storage.from("docs").upload(`resources/${ins.data.id}/${safeName(it.file.name)}`, it.file, { upsert: true });

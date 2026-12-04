@@ -141,10 +141,10 @@ export default function ProposalsBoard({ vertical, accentColor, clusterFilter, i
                   {d.cluster && <span className="pill" style={{ color: "var(--gold)", background: "color-mix(in srgb, var(--gold) 14%, transparent)" }}>{d.cluster}</span>}
                   {r.vertical !== vertical && <span className="srcpill"><span className="origin" style={{ background: vColor(r.vertical) }} />{vName(r.vertical)}</span>}
                 </div>
-                <div style={{ fontSize: 11.5, color: "var(--faint)", marginTop: "auto" }}>
-                  {d.submitted_to ? `→ ${d.submitted_to} · ` : ""}
-                  {openSteps.length ? `Next: ${openSteps[0].what}` : "No open next steps"}
-                </div>
+                {(d.submitted_to || openSteps.length > 0) && <div className="propfoot">
+                  {d.submitted_to ? `→ ${d.submitted_to}${openSteps.length ? " · " : ""}` : ""}
+                  {openSteps.length ? `Next: ${openSteps[0].what}` : ""}
+                </div>}
               </button>
             );
           })}
