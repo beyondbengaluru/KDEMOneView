@@ -9,7 +9,7 @@ import { exportCSV, parseCSV } from "@/lib/csv";
 import Modal from "./Modal";
 import Pill from "./Pill";
 import { useSort } from "@/lib/sort";
-import { useColumnFilters } from "./ColumnFilter";
+import { useColumnFilters, useColumnPicker } from "./ColumnFilter";
 
 /**
  * Schema-driven table over one or more record sources (mirroring), scoped
@@ -131,7 +131,14 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
     } catch { notify("Could not read that file"); }
   }
 
-  const visibleCols = tabDef.columns.filter((c) => !c.hide && !hideCols.includes(c.key));
+  // Columns: the ⏷ at the end of the heading row picks which to show (hidden-by-default ones too)
+  const pickable = [
+    ...tabDef.columns.filter((c) => !hideCols.includes(c.key)).map((c) => ({ key: c.key, label: c.label, hide: c.hide })),
+    ...(tabDef.hasContact ? [{ key: "_contact", label: "Contact" }] : []),
+  ];
+  const { isShown, pickerTh } = useColumnPicker(`${pageVertical}-${tabDef.viewKey || tabDef.key}`, pickable);
+  const visibleCols = tabDef.columns.filter((c) => !hideCols.includes(c.key) && isShown(c.key));
+  const showContact = tabDef.hasContact && isShown("_contact");
   // Cluster filter appears when the rows span more than one cluster
   const clusterOptions = hideCols.includes("cluster") || !tabDef.columns.some((c) => c.key === "cluster") ? []
     : [...new Set(rows.filter((r) => (!tabDef.filter || tabDef.filter(r.data || {})) && (!extraFilter || extraFilter(r.data || {})))
@@ -183,7 +190,8 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
                 {visibleCols.map((c) => (
                   <th key={c.key} {...th(c.key, { style: c.type === "number" ? { textAlign: "right" } : undefined })}>{c.label}{filterBtn(c.key)}</th>
                 ))}
-                {tabDef.hasContact && <th {...th("_contact")}>Contact{filterBtn("_contact")}</th>}
+                {showContact && <th {...th("_contact")}>Contact{filterBtn("_contact")}</th>}
+                {pickerTh}
               </tr>
             </thead>
             <tbody>
@@ -205,7 +213,8 @@ export default function DataTable({ pageVertical, tabDef, accentColor, defaults 
                       </td>
                     );
                   })}
-                  {tabDef.hasContact && <ContactCell d={r.data} />}
+                  {showContact && <ContactCell d={r.data} />}
+                  <td />
                 </tr>
               ))}
             </tbody>

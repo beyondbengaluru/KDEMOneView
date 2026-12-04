@@ -12,7 +12,7 @@ import Modal from "./Modal";
 import Pill from "./Pill";
 import Attachments from "./Attachments";
 import { useSort } from "@/lib/sort";
-import { useColumnFilters } from "./ColumnFilter";
+import { useColumnFilters, useColumnPicker } from "./ColumnFilter";
 
 /**
  * Tasks with sub-tasks. A task is an initiative or activity; its sub-tasks
@@ -209,6 +209,14 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
   const bbMode = vertical === "bb" || coreOnly;
   const crossOf = (t) => [...new Set([t.vertical, ...(t.verticals || [])])].filter((v) => v !== "bb");
   const showClusterCol = (vertical === "bb" || coreOnly || !!cluster || scoped) && !gtc;
+  // Columns to show: the ⏷ at the end of the heading row (remembered per table)
+  const { isShown: col, pickerTh } = useColumnPicker(`tasks-${vertical || "all"}${cluster ? "-c" : ""}${topic || gtc ? "-s" : ""}`, [
+    ...(!vertical && !coreOnly ? [{ key: "vertical", label: "Vertical" }] : []),
+    ...(showClusterCol && !cluster ? [{ key: "cluster", label: "Cluster" }] : []),
+    ...(vertical === "bb" || coreOnly ? [{ key: "cross", label: "Cross-vertical" }] : [{ key: "assignee", label: "Owner" }]),
+    { key: "priority", label: "Priority" }, { key: "status", label: "Status" },
+    { key: "due", label: "Deadline" }, { key: "notes", label: "Notes" },
+  ]);
   const anyKids = top.some((t) => (children[t.id] || []).length);
 
   const renderRow = (t, list, idx, sub = false) => {
@@ -256,24 +264,25 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
             )}
           </span>
         </td>
-        {showVerticalCol && (
+        {showVerticalCol && col("vertical") && (
           <td>{!sub && <span className="pill" style={{ color: vColor(t.vertical), background: `${vColor(t.vertical)}1c` }}>{vName(t.vertical)}</span>}</td>
         )}
-        {showClusterCol && !cluster && <td style={{ color: "var(--muted)", fontSize: 12.5 }}>{sub ? "" : t.cluster ? cShort(t.cluster) : "Core"}</td>}
-        {bbMode ? (
+        {showClusterCol && !cluster && col("cluster") && <td style={{ color: "var(--muted)", fontSize: 12.5 }}>{sub ? "" : t.cluster ? cShort(t.cluster) : "Core"}</td>}
+        {bbMode && col("cross") ? (
           <td>{!sub && (crossOf(t).length ? crossOf(t).map((v) => (
             <span key={v} className="pill" style={{ color: vColor(v), background: `${vColor(v)}1c`, marginRight: 4 }}>{vName(v)}</span>
           )) : <span style={{ color: "var(--faint)" }}>—</span>)}</td>
         ) : null}
-        {!bbMode && <td className="clip" style={{ color: "var(--muted)", maxWidth: 160 }} title={t.assignee || ""}>{t.assignee || "—"}</td>}
-        <td><Pill value={t.priority} /></td>
-        <td onClick={(e) => { e.stopPropagation(); cycleStatus(t); }}>
+        {!bbMode && col("assignee") && <td className="clip" style={{ color: "var(--muted)", maxWidth: 160 }} title={t.assignee || ""}>{t.assignee || "—"}</td>}
+        {col("priority") && <td><Pill value={t.priority} /></td>}
+        {col("status") && <td onClick={(e) => { e.stopPropagation(); cycleStatus(t); }}>
           <Pill value={t.status === "done" ? "Done" : t.status === "inprogress" ? "In progress" : "todo"} />
-        </td>
-        <td style={{ color: overdue(t) ? "var(--bad)" : "var(--muted)", fontFamily: "var(--mono)", fontSize: 12 }}>
+        </td>}
+        {col("due") && <td style={{ color: overdue(t) ? "var(--bad)" : "var(--muted)", fontFamily: "var(--mono)", fontSize: 12 }}>
           {t.due_date || "—"}{t.due_time ? ` ${t.due_time}` : ""}
-        </td>
-        <td className="clip notescell" title={t.notes || ""}>{t.notes || <span style={{ color: "var(--faint)" }}>—</span>}</td>
+        </td>}
+        {col("notes") && <td className="clip notescell" title={t.notes || ""}>{t.notes || <span style={{ color: "var(--faint)" }}>—</span>}</td>}
+        <td />
       </tr>
     );
   };
@@ -317,13 +326,15 @@ export default function TasksPanel({ vertical = null, cluster = null, coreOnly =
               <tr>
                 <th title="Order — use the arrows or type a position">#</th>
                 <th {...th("task")}>Task</th>
-                {showVerticalCol && <th {...th("vertical")}>Vertical{filterBtn("vertical")}</th>}
-                {showClusterCol && !cluster && <th {...th("cluster")}>Cluster{filterBtn("cluster")}</th>}
-                {bbMode && <th {...th("cross")}>Cross-vertical{filterBtn("cross")}</th>}
-                {!bbMode && <th {...th("assignee")}>Owner{filterBtn("assignee")}</th>}
-                <th {...th("priority")}>Priority{filterBtn("priority")}</th>
-                <th {...th("status")}>Status{filterBtn("status")}</th><th {...th("due")}>Deadline</th>
-                <th {...th("notes")}>Notes</th>
+                {showVerticalCol && col("vertical") && <th {...th("vertical")}>Vertical{filterBtn("vertical")}</th>}
+                {showClusterCol && !cluster && col("cluster") && <th {...th("cluster")}>Cluster{filterBtn("cluster")}</th>}
+                {bbMode && col("cross") && <th {...th("cross")}>Cross-vertical{filterBtn("cross")}</th>}
+                {!bbMode && col("assignee") && <th {...th("assignee")}>Owner{filterBtn("assignee")}</th>}
+                {col("priority") && <th {...th("priority")}>Priority{filterBtn("priority")}</th>}
+                {col("status") && <th {...th("status")}>Status{filterBtn("status")}</th>}
+                {col("due") && <th {...th("due")}>Deadline</th>}
+                {col("notes") && <th {...th("notes")}>Notes</th>}
+                {pickerTh}
               </tr>
             </thead>
             <tbody>

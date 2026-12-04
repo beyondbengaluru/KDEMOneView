@@ -117,7 +117,8 @@ const POLICYREG_BASE = {
     { key: "policy", label: "Policy", type: "select", options: POLICIES },
     { key: "cluster", label: "Cluster", type: "select", options: CLUSTERS },
     { key: "stage", label: "Stage", type: "select",
-      options: ["Pipeline", "Outreach", "Applied", "Under review", "Registered", "Rejected"] },
+      // Awarded = the company has received the incentive
+      options: ["Pipeline", "Outreach", "Applied", "Under review", "Awarded", "Rejected"] },
     { key: "grant", label: "Incentive released", type: "text" },
     ...CONTACT_COLS,
     { key: "notes", label: "Notes", type: "textarea" },
@@ -530,7 +531,7 @@ export const PILL_COLORS = {
   Prospect: "#8B978F", Engaged: "#B07A1E", Committed: "#3457E0",
   Grounded: "#1F8A4C", Operational: "#1F8A4C", Dropped: "#C24040", Pipeline: "#8B978F",
   MoU: "#3457E0", Warm: "#B07A1E", Hot: "#E06B2D", Closed: "#1F8A4C", "Cable landing station": "#0E8F86",
-  Outreach: "#B07A1E", Applied: "#3457E0", "Under review": "#B07A1E", Registered: "#1F8A4C",
+  Outreach: "#B07A1E", Applied: "#3457E0", "Under review": "#B07A1E", Registered: "#1F8A4C", Awarded: "#1F8A4C",
   "Not started": "#8B978F", "In progress": "#3457E0", Done: "#1F8A4C", "On hold": "#C24040",
   "LOI Received": "#B07A1E", Approved: "#3457E0", Disbursed: "#1F8A4C", Rejected: "#C24040", "KITS allocation": "#7A5AF8",
   Selected: "#3457E0", Active: "#1F8A4C", Graduated: "#7A5AF8",

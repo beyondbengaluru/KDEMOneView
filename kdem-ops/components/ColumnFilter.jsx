@@ -89,3 +89,78 @@ function ColumnFilterButton({ active, values, selected, onChange }) {
     </>
   );
 }
+
+/**
+ * Column chooser: a ⏷ at the end of the heading row; tick the columns to
+ * show. The choice is remembered per table in this browser.
+ *
+ *   const { isShown, pickerTh } = useColumnPicker("bb-pipeline", columns);
+ * columns: [{ key, label, hide? }] — hide = off until picked.
+ */
+export function useColumnPicker(storeKey, columns) {
+  const read = () => {
+    try { const v = JSON.parse(localStorage.getItem(`kdem-cols-${storeKey}`) || "null"); return Array.isArray(v) ? new Set(v) : null; } catch { return null; }
+  };
+  const [picked, setPicked] = useState(null);   // Set of shown keys, null = defaults
+  useEffect(() => { setPicked(read()); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [storeKey]);
+  const save = (set) => {
+    setPicked(set);
+    try { set ? localStorage.setItem(`kdem-cols-${storeKey}`, JSON.stringify([...set])) : localStorage.removeItem(`kdem-cols-${storeKey}`); } catch { /* private window */ }
+  };
+  const isShown = (key) => {
+    const c = columns.find((x) => x.key === key);
+    return picked ? picked.has(key) : !c?.hide;
+  };
+  const pickerTh = (
+    <th className="colpickth" onClick={(e) => e.stopPropagation()}>
+      <ColumnPickerButton columns={columns} isShown={isShown}
+        onChange={(key) => {
+          const next = new Set(columns.filter((c) => isShown(c.key)).map((c) => c.key));
+          next.has(key) ? next.delete(key) : next.add(key);
+          save(next);
+        }}
+        onAll={() => save(new Set(columns.map((c) => c.key)))}
+        onReset={() => save(null)} />
+    </th>
+  );
+  return { isShown, pickerTh };
+}
+
+function ColumnPickerButton({ columns, isShown, onChange, onAll, onReset }) {
+  const [open, setOpen] = useState(null);
+  const btn = useRef(null), pop = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!pop.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(null); };
+    const shut = () => setOpen(null);
+    document.addEventListener("mousedown", close); window.addEventListener("resize", shut);
+    return () => { document.removeEventListener("mousedown", close); window.removeEventListener("resize", shut); };
+  }, [open]);
+  const toggle = (e) => {
+    e.stopPropagation();
+    if (open) return setOpen(null);
+    const r = btn.current.getBoundingClientRect();
+    setOpen({ top: r.bottom + 4, left: Math.max(8, Math.min(r.right - 250, window.innerWidth - 266)) });
+  };
+  return (
+    <>
+      <button ref={btn} type="button" className="colpick" title="Choose which columns to show" onClick={toggle}>⏷</button>
+      {open && createPortal(
+        <div ref={pop} className="colpop" style={{ top: open.top, left: open.left }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em", color: "var(--faint)", padding: "2px 4px 4px" }}>Columns</div>
+          <div className="colacts">
+            <button type="button" onClick={onAll}>Show all</button>
+            <button type="button" onClick={onReset}>Default</button>
+          </div>
+          <div className="collist">
+            {columns.map((c) => (
+              <label key={c.key}>
+                <input type="checkbox" checked={isShown(c.key)} onChange={() => onChange(c.key)} />
+                <span className="cv">{c.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>, document.body)}
+    </>
+  );
+}
