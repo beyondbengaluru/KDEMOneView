@@ -475,7 +475,7 @@ export const BB_SECTIONS = [
   // Pipeline companies + data-centre leads taking space in a GTC (same row
   // as in Data centres, so an edit in one shows in the other)
   sec("pipeline", "Pipeline", COMPANIES, {
-    tab: { filter: isPipeline, columns: BB_PIPE_COLS, hasContact: false,
+    tab: { filter: isPipeline, columns: BB_PIPE_COLS, hasContact: false, promote: true,
            sources: [{ vertical: "itgcc", tab: "gccs" }, { vertical: "itgcc", tab: "datacentres", filter: (d) => !!d.gtc }] },
     defaults: { kind: "New", stage: "Engaged" } }),
   sec("infra", "Infra pipeline", INFRA, { defaults: { status: "Offered", kind: "Office space" } }),
