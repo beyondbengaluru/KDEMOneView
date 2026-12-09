@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { Plus, Upload, Download, Search, Trash2, Phone, Mail, Linkedin, Paperclip, ExternalLink, FileText } from "lucide-react";
+import { Plus, Upload, Download, Search, Trash2, Phone, Mail, Linkedin, Paperclip, ExternalLink, FileText, CheckCircle2 } from "lucide-react";
 import { supabase, fetchAll } from "@/lib/supabase";
-import { safeName } from "@/lib/util";
+import { safeName, fyQuarter } from "@/lib/util";
 import { useApp } from "@/lib/ctx";
 import { vColor, vName } from "@/lib/schemas";
 import { exportCSV, parseCSV } from "@/lib/csv";
@@ -283,6 +283,15 @@ export function RecordModal({ tabDef, hideCols, row, initial, editable, onSave, 
     return rid;
   }
 
+  // Pipeline → landed: a confirmed company moves to New companies or Expansions
+  const canPromote = tabDef.promote && row?.id && row.tab === "gccs" && editable;
+  async function promote(kind) {
+    const where = kind === "Expansion" ? "Expansions" : "New companies";
+    if (!window.confirm(`Move ${form[firstKey] || "this company"} to ${where}? It leaves the pipeline.`)) return;
+    const saved = await onSave({ ...form, stage: "Grounded", kind, quarter: form.quarter || fyQuarter() }, row);
+    if (saved !== null && saved !== undefined) { notify(`Moved to ${where}`); onClose(); }
+  }
+
   async function upload(e) {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
@@ -314,6 +323,10 @@ export function RecordModal({ tabDef, hideCols, row, initial, editable, onSave, 
               <Trash2 size={13} /> Delete
             </button>
           )}
+          {canPromote && <>
+            <button className="btn sm" title="Confirmed: count it as a new company" onClick={() => promote("New")}><CheckCircle2 size={13} /> → New company</button>
+            <button className="btn sm" title="Confirmed: count it as an expansion" onClick={() => promote("Expansion")}><CheckCircle2 size={13} /> → Expansion</button>
+          </>}
           <button className="btn sm" onClick={onClose}>Cancel</button>
           {editable && <button className="btn sm primary" onClick={() => persist(false)}>Save</button>}
         </>

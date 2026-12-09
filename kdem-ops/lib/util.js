@@ -55,3 +55,6 @@ export const safeName = (name) => {
   const body = /[A-Za-z0-9]/.test(s) ? s : `File ${Date.now()}`;
   return ext ? `${body}.${ext.toLowerCase()}` : body;
 };
+
+// Financial-year quarter (Apr–Jun = Q1 … Jan–Mar = Q4)
+export const fyQuarter = (d = new Date()) => `Q${Math.floor(((d.getMonth() + 9) % 12) / 3) + 1}`;
